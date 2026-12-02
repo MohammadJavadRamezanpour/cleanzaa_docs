@@ -12,10 +12,23 @@ The existing customer phone sign-in, profile, terms, referral, and synthetic
 booking flows remain the sources of behavior. The refresh introduces no API,
 database, or authentication contract changes.
 
+## Italian localization
+
+The website interface is presented in Italian across the customer landing,
+service catalogue, booking and request history, customer account and document
+verification, worker registration and profile, worker requests, and reviewer
+screens. Page metadata, accessible labels, validation and error messages,
+dynamic service and pricing labels, and date/time formatting are localized as
+well. The document language is declared as `it`. API codes, enum values, and
+request contracts remain unchanged; the frontend translates those values only
+when displaying them. Terms-of-service documents remain the separately
+configured published documents linked from the account screens.
+
 ## User-visible behavior
 
-- The header links to Home, Services, How it works, and Pricing (the Ferrara
-  service catalogue); customer and worker spaces remain available.
+- The Italian header links to the home page, services, how it works, and
+  pricing (the Ferrara service catalogue); customer and worker spaces remain
+  available.
 - The hero identifies Ferrara and Home Cleaning and links to the existing
   service catalogue. It does not collect a search query or create a request.
 - The sign-in card retains the existing customer phone-code flow. In demo
