@@ -3,10 +3,12 @@
 ## Purpose and scope
 
 The home route (`/`) presents Cleanzza's Ferrara home-cleaning preview in a
-responsive, customer-facing layout. It uses the teal, navy, white, and pale
-mint visual language from the approved design reference, with a responsive
-service hero, sign-in entry, service links, preview information, and a short
-three-step explanation.
+mobile app layout. It follows the phone screen of the approved design
+reference: teal, navy, white, and pale mint colours, the Plus Jakarta Sans
+typeface, a hero with a decorative cleaning scene, a stacked booking card,
+four benefit icons, service cards, a three-step explanation, and the sign-in
+entry. The same teal and navy palette is applied to every customer, worker,
+and reviewer screen.
 
 The existing customer phone sign-in, profile, terms, referral, and synthetic
 booking flows remain the sources of behavior. The refresh introduces no API,
@@ -26,19 +28,33 @@ configured published documents linked from the account screens.
 
 ## User-visible behavior
 
-- The Italian header links to the home page, services, how it works, and
-  pricing (the Ferrara service catalogue); customer and worker spaces remain
-  available.
-- The hero identifies Ferrara and Home Cleaning and links to the existing
-  service catalogue. It does not collect a search query or create a request.
+- The header shows the Cleanzza logo and a menu button. The menu links to the
+  home page, services, how it works, and pricing (the Ferrara service
+  catalogue), contains the customer and worker space switcher, and offers
+  **Accedi** (sign-in) and **Prenota** (booking) shortcuts. It closes after a
+  link is chosen, on Escape, or when the visitor taps outside it.
+- A fixed bottom tab bar is shown on customer and worker screens. Customer
+  tabs are Home (`/`), Servizi (`/services`), Prenota (`/book` when the demo
+  booking flags allow it, otherwise `/services`), and Account (`/#account`).
+  Worker tabs are Home (`/worker`), Richieste (`/worker/requests`, demo only),
+  Servizi (`/services`), and Cliente (`/`). The tab for the current path is
+  marked as the current page.
+- The booking card shows Where (Ferrara), When (choose a date), and Duration
+  (1 to 8 hours, matching the launch catalogue) rows and a **Cerca** button.
+  Every row and the button open the booking page (or the service catalogue
+  when the demo booking flags are off). The card does not collect a search
+  query or create a request; date and duration are chosen on the booking
+  page.
+- Benefit icons read Solo test, Veloce, Nessun addebito, and Più tempo.
 - The sign-in card retains the existing customer phone-code flow. In demo
   mode, it continues to use test numbers and displays the generated code
   without sending an SMS.
 - The test-preview action appears only when the existing demo feature flags
   allow it. It starts the existing synthetic customer session.
-- Service cards link to the current catalogue, demo booking, or sign-in entry.
-- The three-step section describes only catalogue exploration, saving an
-  example request, and reviewing it in history.
+- Service cards link to the current catalogue, demo booking, saved request
+  history, and sign-in entry.
+- The three-step section describes choosing service, date, and duration,
+  choosing a test professional, and finding the request in the account.
 - CSS artwork is decorative and requires no remote image or third-party asset.
 
 ## Demo and safety boundaries
@@ -51,11 +67,12 @@ available, or a booking is accepted.
 
 ## Accessibility and responsive behavior
 
-Navigation uses semantic links and named regions. The cleaning-scene artwork is
-decorative; key instructions and destinations are available as text. The
-layout reflows from a two-column desktop hero and content grid to stacked
-mobile sections, with reduced-motion preferences respected by the shared
-stylesheet.
+Navigation uses semantic links and named regions. The menu is a native
+disclosure (`details`/`summary`) with an accessible name. The cleaning-scene
+artwork is decorative; key instructions and destinations are available as
+text. Every screen uses the single mobile column (at most 440 px wide); wider
+screens centre that column instead of switching to a desktop layout.
+Reduced-motion preferences are respected by the shared stylesheet.
 
 ## Verification
 
