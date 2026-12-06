@@ -22,17 +22,25 @@ export, bulk edits, an audit trail of operator changes, and any use in
 ## Access control
 
 - `ADMIN_DATA_PANEL_ENABLED` is `false` by default. Configuration refuses to
-  enable it outside `local` and `demo`, and refuses an enabled panel without the
-  existing reviewer key of at least 32 characters.
-- Every request must carry `X-Preview-Reviewer-Key` equal to
-  `WORKER_VERIFICATION_REVIEWER_KEY`. The comparison is constant time. A
-  missing or wrong key returns `401`; a disabled panel or unconfigured key
-  returns `503`.
+  enable it outside `local` and `demo`.
+- The panel has its own operator account in `admin_users`, with a
+  PBKDF2-HMAC-SHA256 password hash (600,000 iterations, standard library only).
+  The `0022_admin_login` migration seeds `admin` / `admin`; change that password
+  before an operator uses the demo.
+- `POST /admin/auth/login` returns an opaque 32-byte bearer token. Only its
+  SHA-256 digest is stored in `admin_sessions`, and a session lasts 12 hours.
+  The browser keeps the token in `sessionStorage` (`cleanzza_admin_token`) and
+  sends `Authorization: Bearer …`; no cookie is involved, so no CSRF token is
+  carried either.
+- Every `/admin/data` request must carry a live token. A missing, expired or
+  revoked token returns `401`; a disabled panel returns `503`.
 - A supplied `Origin` header must be an allowed origin, using the existing
-  origin check. Browser clients send `X-Preview-Reviewer-Key` and omit cookies;
-  no phone session or CSRF token is involved.
+  origin check.
+- `POST /admin/auth/password` checks the current password, stores the new one
+  and revokes every other live session; `POST /admin/auth/logout` revokes the
+  current one.
 - The reverse proxy access gate still applies: the panel is only reachable
-  behind the protected preview, and reviewers obtain the key out of band.
+  behind the protected preview.
 
 This gate is deliberately narrower than the Auth0 MFA admin path in
 [ADR 0005](../adr/0005-admin-managed-mfa.md): the panel is a demo-only tool, so
@@ -41,8 +49,17 @@ second administrator identity model.
 
 ## API
 
-All routes live under `/admin/data`, require the operator key, and return
+All routes live under `/admin/data`, require an operator token, and return
 `Cache-Control: no-store`.
+
+Sign-in lives under `/admin/auth`:
+
+| Route | Request | Answer |
+| --- | --- | --- |
+| `POST /admin/auth/login` | `{"username": "…", "password": "…"}` | `201` with `{"username": "…", "token": "…", "expires_at": "…"}` |
+| `GET /admin/auth/session` | — | `200` with `{"username": "…", "expires_at": "…"}` |
+| `POST /admin/auth/password` | `{"current_password": "…", "new_password": "…"}` (8–128 characters) | `204` |
+| `POST /admin/auth/logout` | — | `204` |
 
 ### `GET /admin/data/tables`
 
@@ -119,12 +136,12 @@ The standard error envelope applies.
 
 | Status | Cause |
 | --- | --- |
-| `401` | Missing or wrong operator key |
+| `401` | Missing, expired or revoked token, or wrong credentials |
 | `403` | Disallowed `Origin` |
 | `404` | Unknown table, hidden table, unknown row, or no row matched the key |
 | `409` | Unique, foreign-key or check constraint rejected the write |
 | `422` | Malformed table name, unknown column, primary-key change, incomplete key, or a value that cannot be converted |
-| `503` | Panel disabled, reviewer key unconfigured, or no database session |
+| `503` | Panel disabled or no database session |
 
 A rejected write changes nothing: the failed statement is rolled back before the
 error is returned.
@@ -143,14 +160,17 @@ error is returned.
   private storage.
 - Operator edits are not attributed and not event-sourced. That is acceptable
   for synthetic data and is one more reason the panel stays off in production.
-- This feature adds no migration and changes no existing table.
+- The panel hides `alembic_version`, `admin_users` and `admin_sessions` from the
+  table list, so password and token hashes are not browsable. The
+  `0022_admin_login` migration creates the two account tables and seeds the demo
+  operator.
 
 ## Verification
 
 From `back/`:
 
 ```text
-.venv/bin/pytest -q tests/test_admin_data_api.py
+.venv/bin/pytest -q tests/test_admin_data_api.py tests/test_admin_login_api.py
 .venv/bin/pytest -q
 .venv/bin/ruff check .
 .venv/bin/ruff format --check .
@@ -158,10 +178,12 @@ From `back/`:
 .venv/bin/python -m scripts.export_openapi --check
 ```
 
-The integration test opens the panel with the key, rejects a missing or wrong
-key, rejects a disabled panel, lists reflected tables without the migration
-table, reads composite-key metadata, creates, updates and deletes a user row,
-and proves that a duplicate phone, an unknown column, a primary-key change, an
+The login tests sign in and out, reject wrong credentials, a disabled panel and
+a foreign origin, restore a session, change the password, and prove that the old
+password stops working while the other sessions are revoked. The data tests sign
+in first, reject a missing or expired token, list reflected tables without the
+hidden ones, read composite-key metadata, create, update and delete a user row,
+and prove that a duplicate phone, an unknown column, a primary-key change, an
 unconvertible value and a missing row are rejected without changing stored data.
 
 From `front/`:
@@ -175,15 +197,20 @@ npm run format:check
 npm run build
 ```
 
-`front/tests/admin-data-api.test.ts` checks the operator header, cookie omission,
-paging parameters and the create, update and delete request shapes.
+`front/tests/admin-auth-api.test.ts` checks the login body, the bearer header on
+signed-in calls and the error mapping; `front/tests/admin-data-api.test.ts`
+checks the bearer header, cookie omission, paging parameters and the create,
+update and delete request shapes.
 
 ## Rollout
 
-1. Apply no migration; deploy the API, then the website.
-2. Set `ADMIN_DATA_PANEL_ENABLED=true` in the protected preview only, alongside
-   the existing reviewer key.
-3. Open `/admin/data`, enter the operator key, and confirm a table lists rows.
-4. Edit a disposable synthetic row, then confirm the change in the customer or
+1. Deploy the API, which applies the `0022_admin_login` migration, then the
+   website.
+2. Set `ADMIN_DATA_PANEL_ENABLED=true` in the protected preview only.
+3. Open `/admin/data`, sign in as `admin` / `admin`, and confirm a table lists
+   rows.
+4. Change the password in the Account section and confirm the seeded password
+   no longer signs in.
+5. Edit a disposable synthetic row, then confirm the change in the customer or
    worker flow that reads it.
-5. Remove the flag when the preview is no longer supervised.
+6. Remove the flag when the preview is no longer supervised.
