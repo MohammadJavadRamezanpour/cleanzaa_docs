@@ -172,6 +172,10 @@ error is returned.
 - The screen keeps the mobile frame (440px) below 900px and widens to 1180px
   above it, with wider padding, a wider table and single-row action buttons, so
   the operator gets a desktop-sized table without a separate admin application.
+- Tables are picked from a left side panel listing every visible table with its
+  row count, not from a drop-down. Above 900px the list is a sticky 250px column
+  beside the rows; below 900px it collapses to a wrapping row of chips above
+  them, so no horizontal scrolling is needed on a phone.
 
 ## Verification
 
