@@ -169,6 +169,9 @@ error is returned.
   table list, so password and token hashes are not browsable. The
   `0022_admin_login` migration creates the two account tables and seeds the demo
   operator.
+- The screen keeps the mobile frame (440px) below 900px and widens to 1180px
+  above it, with wider padding, a wider table and single-row action buttons, so
+  the operator gets a desktop-sized table without a separate admin application.
 
 ## Verification
 
