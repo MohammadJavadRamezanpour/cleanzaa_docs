@@ -27,11 +27,12 @@ export, bulk edits, an audit trail of operator changes, and any use in
   PBKDF2-HMAC-SHA256 password hash (600,000 iterations, standard library only).
   The `0022_admin_login` migration seeds `admin` / `admin`; change that password
   before an operator uses the demo.
-- `POST /admin/auth/login` returns an opaque 32-byte bearer token. Only its
+- `POST /admin/auth/login` returns an opaque 32-byte session token. Only its
   SHA-256 digest is stored in `admin_sessions`, and a session lasts 12 hours.
   The browser keeps the token in `sessionStorage` (`cleanzza_admin_token`) and
-  sends `Authorization: Bearer …`; no cookie is involved, so no CSRF token is
-  carried either.
+  sends it in the `X-Admin-Token` header; no cookie is involved, so no CSRF
+  token is carried either. The dedicated header exists because the protected
+  preview consumes `Authorization` for its own Basic authentication.
 - Every `/admin/data` request must carry a live token. A missing, expired or
   revoked token returns `401`; a disabled panel returns `503`.
 - A supplied `Origin` header must be an allowed origin, using the existing
@@ -197,10 +198,10 @@ npm run format:check
 npm run build
 ```
 
-`front/tests/admin-auth-api.test.ts` checks the login body, the bearer header on
-signed-in calls and the error mapping; `front/tests/admin-data-api.test.ts`
-checks the bearer header, cookie omission, paging parameters and the create,
-update and delete request shapes.
+`front/tests/admin-auth-api.test.ts` checks the login body, the `X-Admin-Token`
+header on signed-in calls and the error mapping; `front/tests/admin-data-api.test.ts`
+checks that header, cookie omission, paging parameters and the create, update and
+delete request shapes.
 
 ## Rollout
 
