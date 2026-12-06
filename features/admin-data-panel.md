@@ -176,6 +176,12 @@ error is returned.
   row count, not from a drop-down. Above 900px the list is a sticky 250px column
   beside the rows; below 900px it collapses to a wrapping row of chips above
   them, so no horizontal scrolling is needed on a phone.
+- The selected table, create mode and edited row key are reflected in the
+  `/admin/data` query string (`table`, `mode`, `key`), so each table and
+  edit/add action has a shareable URL.
+- The Account panel links to `/admin/reviews`, where the same operator session
+  (username/password) can now approve or reject cleaners without the Auth0 MFA
+  admin path.
 
 ## Verification
 
