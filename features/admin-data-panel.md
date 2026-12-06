@@ -33,6 +33,10 @@ export, bulk edits, an audit trail of operator changes, and any use in
   sends it in the `X-Admin-Token` header; no cookie is involved, so no CSRF
   token is carried either. The dedicated header exists because the protected
   preview consumes `Authorization` for its own Basic authentication.
+- Panel requests use `credentials: "same-origin"`. The protected preview is a
+  same-origin reverse proxy that requires Basic credentials on every path, and
+  `credentials: "omit"` suppresses the browser's cached credentials, so the
+  proxy would answer `401` with an HTML body before the API saw the login.
 - Every `/admin/data` request must carry a live token. A missing, expired or
   revoked token returns `401`; a disabled panel returns `503`.
 - A supplied `Origin` header must be an allowed origin, using the existing
@@ -199,9 +203,9 @@ npm run build
 ```
 
 `front/tests/admin-auth-api.test.ts` checks the login body, the `X-Admin-Token`
-header on signed-in calls and the error mapping; `front/tests/admin-data-api.test.ts`
-checks that header, cookie omission, paging parameters and the create, update and
-delete request shapes.
+header on signed-in calls, the retained same-origin credentials and the error
+mapping; `front/tests/admin-data-api.test.ts` checks that header, the retained
+credentials, paging parameters and the create, update and delete request shapes.
 
 ## Rollout
 
