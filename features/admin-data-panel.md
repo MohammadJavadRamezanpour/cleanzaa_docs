@@ -212,7 +212,10 @@ the gross total minus the platform share. Nothing is recalculated. A job is
 `payable` only once the customer has confirmed it (`CONFIRMED`), matching the
 payout hold in [ADR 0007](../adr/0007-phase-1-fulfillment-states.md); every
 other accepted job is upcoming, and each job carries its `status` so the screen
-can show whether it is in progress or waiting for confirmation. Bookings
+can show whether it is in progress or waiting for confirmation. Each job also
+carries the customer's `rating` (1–5) and `rating_comment`, or `null`, and each
+cleaner carries `rating_average` (one decimal, as a string, or `null`) and
+`rating_count` over the listed jobs. Bookings
 accepted before job progress existed stay upcoming until the worker finishes
 them and the customer confirms.
 

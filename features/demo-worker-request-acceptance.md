@@ -50,3 +50,14 @@ After acceptance the assigned worker moves the synthetic job through the [ADR 00
 The worker page shows each of the worker's jobs as a card with the six steps ticked off and one button for the next step. The customer's order detail shows the current status and, once the worker finishes, a **Confirm the job was done** button.
 
 Verification: `tests/test_booking_demo.py` runs the full journey through the API, including out-of-order steps, retries, another worker, a missing CSRF token, cancellation while travelling and after the start, a stranger confirming, and the worker's job list. `front/tests/demo-job.test.ts` checks the next-step logic, labels, cancellation rule and request shapes.
+
+## Ratings and worker earnings
+
+- `POST /customers/me/orders/{order_id}/demo-rating` takes `{"rating": 1–5, "comment": "…"}` with the `CUSTOMER` session and `X-CSRF-Token`. The rating is a strict integer; the comment is optional, at most 500 characters, trimmed, and stored as `null` when blank. Only a `CONFIRMED` job can be rated (`409` otherwise), once: sending the same rating and comment again returns the stored rating, and any different rating returns `409` because ratings cannot be edited, as [architecture section 23](../technical_architecture.md) requires. Another customer's order returns `404`; unknown fields or out-of-range values return `422`.
+- The customer booking snapshot carries `rating`, `rating_comment` and `rated_at`. The worker's request items carry the star `rating` only, not the comment, and `worker_amount`: the worker's share frozen in the quote snapshot (the example total minus the platform share).
+- Migration `0024_demo_ratings` adds the three nullable rating columns to `demo_bookings`, with a check that a rating exists only on a confirmed job, between 1 and 5, with its timestamp. Downgrade refuses while ratings exist. Ratings live on the synthetic booking so demo data stays separate from the live `ratings` table the architecture describes.
+- The worker page shows simulated earnings above the jobs: the sum of `worker_amount` for confirmed jobs, and for jobs still running or waiting for confirmation. It adds up server-provided amounts in cents and covers the jobs in the inbox response (at most 50). Each job card shows the worker's share, and a rated job shows its stars.
+- The customer's order detail offers a five-star rating with an optional comment once the job is confirmed, then shows the submitted rating.
+- The operator panel's payouts show each job's rating and comment and each cleaner's average ([admin data panel](admin-data-panel.md)).
+
+Verification: `tests/test_booking_demo.py` covers rating before confirmation, invalid values, a missing CSRF token, success with a trimmed comment, an identical retry, a refused change, a stranger, and the worker's view (stars without comment, worker share). `front/tests/demo-job.test.ts` checks the earnings sums and the rating request body.
