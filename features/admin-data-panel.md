@@ -303,6 +303,11 @@ error is returned.
   private storage.
 - Operator edits are not attributed and not event-sourced. That is acceptable
   for synthetic data and is one more reason the panel stays off in production.
+- Each operator account is linked to a local user with the `ADMIN` role
+  (`admin_users.user_id`, migration `0025_operator_accounts`). Operator actions
+  that record a staff user, such as support messages, file reads or review
+  decisions, are attributed to that user. Its placeholder phone starts with
+  `op-`, cannot request a sign-in code, and is not listed in the users view.
 - The panel hides `alembic_version`, `admin_users` and `admin_sessions` from the
   table list, so password and token hashes are not browsable. The
   `0022_admin_login` migration creates the two account tables and seeds the demo
@@ -325,6 +330,7 @@ chosen by `?view=`:
 | `users` | Searches by name or phone, filters All / Customers / Cleaners, and expands a row for phone, sign-up time, level and rate, document status, whether the person can book or accept requests, and shortcuts to review, payouts or the raw row. |
 | `approvals` | Works through a queue of people whose latest packet is pending, with Cleaners and Customers tabs and counts. Each document shows its sample thumbnail (click to enlarge) with Approve / Reject; rejection asks for the reason. **Approve all** (after a confirmation) is offered when every pending sample is clear. Unreadable or expired samples cannot be approved, and a Bologna resident is flagged as outside the service area. After a decision the next person opens. |
 | `payouts` | Picks This month, Last month, All, or steps month by month, and sees the payable total, how many cleaners to pay, the upcoming total and one row per cleaner; a row expands to the job list with customer price, commission and worker share. **Copy summary** copies a plain-text list of names, phones and amounts. |
+| `support` | Reads customer and cleaner reports, replies in the conversation, and resolves or reopens them ([support cases](support-case-intake.md)). |
 | `database` | The original table browser: tables in a side list with row counts, rows in a scrollable table with pinned Edit / Delete actions, and the create or edit form. |
 
 `account` holds the password change and sign-out. Older links such as
