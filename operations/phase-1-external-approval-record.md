@@ -51,6 +51,8 @@ The payment review does not clear these separate gates:
 
 ## Owner decision and implementation handoff
 
+The draft [live launch plan](live-launch-plan.md) orders the work needed to close this record and run a closed paid pilot.
+
 **Current decision:** Build and review the synthetic Phase 1 demo now. Hold real acceptance, order submission, payment, payout, fiscal issuance, and production identity/fiscal-evidence collection for a later live release. Draft quotes remain `acceptance_ready: false`; the existing order table permits `DRAFT` only.
 
 When written responses arrive, the Cleanzza owner records the response references, decision date, approvers, accepted assumptions, unresolved exceptions, and effective date here. If the proposed model changes, update ADR 0010, the product scope, relevant Trello cards, and the API/feature contracts before implementing real acceptance. Implement and test the approved quote snapshot, order, payment, and payout path in dependency order, then complete staging and operational verification. Do not mark this gate cleared solely because this template exists or a local `.env` file has been populated.
