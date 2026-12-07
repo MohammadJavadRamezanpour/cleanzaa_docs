@@ -204,13 +204,17 @@ owed.
 | `to` | optional ISO date, inclusive; `from` after `to` returns `422` |
 
 The period filters on the calendar day of `scheduled_start` in Europe/Rome.
-Only `demo_bookings` rows in `ACCEPTED` state count; `REQUESTED` and
-`CANCELLED` rows owe nothing. For each job the amount owed is the
-`worker_amount` stored in the draft's quote snapshot, which the pricing service
-froze at quote time as the gross total minus the platform share. Nothing is
-recalculated. A job is `payable` once its `scheduled_end` has passed (the demo
-has no completion step and customers cannot cancel after the start); until then
-it is upcoming.
+Only accepted `demo_bookings` rows count (`ACCEPTED`, `ON_THE_WAY`,
+`IN_PROGRESS`, `WORKER_COMPLETED`, `CONFIRMED`); `REQUESTED` and `CANCELLED`
+rows owe nothing. For each job the amount owed is the `worker_amount` stored in
+the draft's quote snapshot, which the pricing service froze at quote time as
+the gross total minus the platform share. Nothing is recalculated. A job is
+`payable` only once the customer has confirmed it (`CONFIRMED`), matching the
+payout hold in [ADR 0007](../adr/0007-phase-1-fulfillment-states.md); every
+other accepted job is upcoming, and each job carries its `status` so the screen
+can show whether it is in progress or waiting for confirmation. Bookings
+accepted before job progress existed stay upcoming until the worker finishes
+them and the customer confirms.
 
 ```json
 {
@@ -242,7 +246,8 @@ it is upcoming.
           "gross_total": "69.00",
           "platform_share": "10.35",
           "worker_amount": "58.65",
-          "payable": true
+          "payable": true,
+          "status": "CONFIRMED"
         }
       ]
     }

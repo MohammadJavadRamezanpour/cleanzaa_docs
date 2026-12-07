@@ -24,3 +24,29 @@ Run the backend PostgreSQL tests, `alembic upgrade head`, `alembic check`, Ruff,
 A customer request with a [selected worker and rate](worker-pricing-levels.md) appears only in that worker’s inbox. Other workers receive 404 on direct acceptance attempts. Untargeted requests use the shared demo queue.
 
 With [worker verification](worker-document-verification.md) enabled, open requests require approved Ferrara verification. The backend returns 403 if an ineligible worker attempts to accept an available request. Previous accepted requests remain visible to the accepting worker.
+
+## Job progress and customer confirmation
+
+After acceptance the assigned worker moves the synthetic job through the [ADR 0007](../adr/0007-phase-1-fulfillment-states.md) steps, and the customer confirms the result.
+
+| Step | Needs | Records | Status after |
+| --- | --- | --- | --- |
+| `START_TRAVEL` | `ACCEPTED` | `travel_started_at` | `ON_THE_WAY` |
+| `CHECK_IN` | travel started | `arrived_at` | `ON_THE_WAY` |
+| `BEFORE_PHOTO` | arrived | `before_photo_at` | `ON_THE_WAY` |
+| `START_SERVICE` | before photo | `service_started_at` | `IN_PROGRESS` |
+| `AFTER_PHOTO` | service started | `after_photo_at` | `IN_PROGRESS` |
+| `FINISH` | after photo | `finished_at` | `WORKER_COMPLETED` |
+| customer confirms | `WORKER_COMPLETED` | `confirmed_at` | `CONFIRMED` |
+
+- `POST /demo/worker/requests/{order_id}/progress` takes `{"step": "…"}` with the `CLEANER` session and `X-CSRF-Token`, and returns the worker request item with every progress timestamp. Only the accepting worker can move the job; anyone else gets `404`. Repeating a step that is already recorded returns the job unchanged, so a retried request is safe without an idempotency key. A step out of order, or on a cancelled job, returns `409`. An unknown step or extra field returns `422`.
+- `POST /customers/me/orders/{order_id}/demo-confirm` uses the `CUSTOMER` session and `X-CSRF-Token`. It moves `WORKER_COMPLETED` to `CONFIRMED`, and repeating it returns the same booking. Another customer's order returns `404`; confirming before the worker finishes returns `409`.
+- The customer can still cancel while the worker is travelling, as ADR 0007 allows before the service starts. Once `service_started_at` is set, cancellation returns `409`.
+- The photos are simulated: the steps record a timestamp only, and no image is taken, uploaded or stored. The demo does not tie steps to the scheduled time, so a reviewer can run the whole journey at once. A real release must add the photo capture, private storage and the timing rules.
+- The inbox now also lists the worker's own jobs in every assigned state, and schedule overlap checks cover all of them. Customer history, order detail and the order summary's `demo_status` show the new statuses and timestamps (`travel_started_at`, `arrived_at`, `service_started_at`, `finished_at`, `confirmed_at`).
+- Migration `0023_demo_job_progress` adds the seven nullable timestamps and replaces the booking state check with one that ties status, payment, cancellation, acceptance and step order together. A job cannot be cancelled once service has started. Downgrade refuses while any job has progress.
+- The operator panel's payouts count a job as payable only after customer confirmation ([admin data panel](admin-data-panel.md)).
+
+The worker page shows each of the worker's jobs as a card with the six steps ticked off and one button for the next step. The customer's order detail shows the current status and, once the worker finishes, a **Confirm the job was done** button.
+
+Verification: `tests/test_booking_demo.py` runs the full journey through the API, including out-of-order steps, retries, another worker, a missing CSRF token, cancellation while travelling and after the start, a stranger confirming, and the worker's job list. `front/tests/demo-job.test.ts` checks the next-step logic, labels, cancellation rule and request shapes.
